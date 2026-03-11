@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess Who - Visual Descriptor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #d9e2ff 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+        }
+        .step-content { display: none; animation: fadeIn 0.3s ease-out; }
+        .step-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        
+        .option-card {
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 3px solid #f1f5f9;
+            background: white;
+            border-radius: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .option-card:hover { transform: translateY(-4px); border-color: #cbd5e1; }
+        .option-card.active { border-color: #4f46e5; background-color: #f5f7ff; box-shadow: 0 10px 20px -5px rgba(79, 70, 229, 0.2); }
+        .emoji-box { font-size: 4rem; margin-bottom: 0.5rem; user-select: none; position: relative; }
+        
+        .progress-fill { transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- 左側編輯區 -->
+        <div class="lg:col-span-2 glass-card p-8 md:p-12">
+            <header class="mb-10 text-center lg:text-left">
+                <h1 class="text-5xl font-black text-indigo-950 tracking-tight mb-2">🔍 Guess Who</h1>
+                <p class="text-indigo-600 font-bold uppercase tracking-widest text-sm">Visual English Descriptor</p>
+            </header>
+
+            <!-- 進度條 -->
+            <div id="stepper-nav" class="mb-12 hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <span id="step-label" class="text-sm font-black text-indigo-800 bg-indigo-100 px-3 py-1 rounded-full">STEP 1</span>
+                    <span id="step-percent" class="text-lg font-black text-indigo-300">0%</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden p-0.5">
+                    <div id="progress-fill" class="bg-indigo-600 h-full rounded-full progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <form id="mainForm">
+                <!-- Step 0: Subject -->
+                <div id="step-0" class="step-content active">
+                    <h2 class="text-2xl font-black mb-8 text-slate-800">1. Who?</h2>
+                    <div class="grid grid-cols-2 gap-6 mb-8">
+                        <div class="option-card" onclick="setGender(this, 'He')">
+                            <div class="emoji-box">👨</div>
+                            <div class="font-black text-xl text-indigo-600">He</div>
+                        </div>
+                        <div class="option-card" onclick="setGender(this, 'She')">
+                            <div class="emoji-box">👩</div>
+                            <div class="font-black text-xl text-indigo-600">She</div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 p-6 rounded-2xl border-2 border-dashed border-slate-200">
+                        <label class="block text-xs font-black text-slate-400 uppercase mb-3">Custom Subject</label>
+                        <input type="text" id="custom-gender" oninput="handleManualSubject(this.value)" placeholder="e.g. The monster / Mario" class="w-full p-4 rounded-xl border-2 border-white focus:border-indigo-500 outline-none transition shadow-sm text-lg font-bold">
+                    </div>
+                    <button type="button" onclick="startApp()" class="w-full bg-indigo-600 text-white py-5 rounded-2xl font-black text-xl shadow-xl hover:bg-indigo-700 mt-10 transition transform active:scale-95 uppercase tracking-widest">開始描述 🚀</button>
+                </div>
+
+                <!-- Step 1: Eyes -->
+                <div id="step-1" class="step-content">
+                    <h2 class="text-2xl font-black mb-8 text-slate-800">2. What do the eyes look like?</h2>
+                    <div class="grid grid-cols-2 gap-6 mb-8">
+                        <div class="option-card" data-key="eyes" data-val="big eyes" onclick="selectCard(this)">
+                            <div class="emoji-box">🤩</div>
+                            <div class="font-bold text-indigo-600">big eyes</div>
+                        </div>
+                        <div class="option-card" data-key="eyes" data-val="small eyes" onclick="selectCard(this)">
+                            <div class="emoji-box">😑</div>
+                            <div class="font-bold text-indigo-600">small eyes</div>
+                        </div>
+                    </div>
+                    <input type="text" id="custom-eyes" oninput="syncCustom('eyes')" placeholder="Type other descriptions..." class="w-full p-4 border-2 border-slate-100 rounded-xl focus:border-indigo-500 outline-none">
+                </div>
+
+                <!-- Step 2: Hair -->
+                <div id="step-2" class="step-content">
+                    <h2 class="text-2xl font-black mb-8 text-slate-800">3. What about the hair?</h2>
+                    <div class="grid grid-cols-2 gap-6 mb-8">
+                        <div class="option-card" data-key="hair" data-val="long hair" onclick="selectCard(this)">
+                            <div class="emoji-box">💇‍♀️</div>
+                            <div class="font-bold text-indigo-600">long hair</div>
+                        </div>
+                        <div class="option-card" data-key="hair" data-val="short hair" onclick="selectCard(this)">
+                            <div class="emoji-box">💇‍♂️</div>
+                            <div class="font-bold text-indigo-600">short hair</div>
+                        </div>
+                    </div>
+                    <input type="text" id="custom-hair" oninput="syncCustom('hair')" placeholder="Type other descriptions..." class="w-full p-4 border-2 border-slate-100 rounded-xl focus:border-indigo-500 outline-none">
+                </div>
+
+                <!-- Step 3: Height -->
+                <div id="step-3" class="step-content">
+                    <h2 class="text-2xl font-black mb-8 text-slate-800">4. How tall is the person?</h2>
+                    <div class="grid grid-cols-2 gap-6 mb-8">
+                        <div class="option-card" data-key="height" data-val="tall" onclick="selectCard(this)">
+                            <div class="emoji-box">🦒</div>
+                            <div class="font-bold text-indigo-600">tall</div>
+                        </div>
+                        <!-- 已更換圖示為全身嬰兒 -->
+                        <div class="option-card" data-key="height" data-val="short" onclick="selectCard(this)">
+                            <div class="emoji-box">🚼</div>
+                            <div class="font-bold text-indigo-600">short</div>
+                        </div>
+                    </div>
+                    <input type="text" id="custom-height" oninput="syncCustom('height')" placeholder="Type other descriptions..." class="w-full p-4 border-2 border-slate-100 rounded-xl focus:border-indigo-500 outline-none">
+                </div>
+
+                <!-- Step 4: Body -->
+                <div id="step-4" class="step-content">
+                    <h2 class="text-2xl font-black mb-8 text-slate-800">5. What is the body shape?</h2>
+                    <div class="grid grid-cols-3 gap-4 mb-8">
+                        <div class="option-card" data-key="body" data-val="thin" onclick="selectCard(this)">
+                            <div class="emoji-box">🚶‍♂️</div>
+                            <div class="font-bold text-indigo-600 text-sm">thin</div>
+                        </div>
+                        <div class="option-card" data-key="body" data-val="chubby" onclick="selectCard(this)">
+                            <div class="emoji-box">🫃</div>
+                            <div class="font-bold text-indigo-600 text-sm">chubby</div>
+                        </div>
+                        <div class="option-card" data-key="body" data-val="strong" onclick="selectCard(this)">
+                            <div class="emoji-box">💪</div>
+                            <div class="font-bold text-indigo-600 text-sm">strong</div>
+                        </div>
+                    </div>
+                    <input type="text" id="custom-body" oninput="syncCustom('body')" placeholder="Type other descriptions..." class="w-full p-4 border-2 border-slate-100 rounded-xl focus:border-indigo-500 outline-none">
+                </div>
+
+                <!-- 控制按鈕 -->
+                <div id="nav-btns" class="hidden flex justify-between mt-12 gap-6">
+                    <button type="button" onclick="prevStep()" class="flex-1 py-4 rounded-2xl border-2 border-slate-200 text-slate-400 font-black hover:bg-slate-50 transition uppercase tracking-widest text-sm">上一步</button>
+                    <button type="button" id="btn-next" onclick="nextStep()" class="flex-2 py-4 px-10 rounded-2xl bg-indigo-600 text-white font-black shadow-lg hover:bg-indigo-700 transition uppercase tracking-widest">下一步</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 右側預覽區 -->
+        <div class="lg:col-span-1">
+            <div class="glass-card p-8 sticky top-10 border-t-8 border-indigo-600">
+                <h3 class="text-xs font-black text-indigo-300 mb-6 flex items-center uppercase tracking-[0.2em]">
+                    Result Preview
+                </h3>
+                <div id="preview-box" class="bg-indigo-50 p-8 rounded-[2rem] min-h-[250px] text-indigo-900 leading-relaxed font-black text-2xl italic border-2 border-indigo-100 mb-10 flex items-center justify-center text-center shadow-inner">
+                    Waiting for input...
+                </div>
+
+                <div class="space-y-4">
+                    <button onclick="speakText()" class="w-full py-5 bg-indigo-600 text-white rounded-2xl font-black flex justify-center items-center hover:bg-indigo-700 transition shadow-xl group transform active:scale-95">
+                        <svg class="w-7 h-7 mr-3 group-hover:animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        朗讀描述
+                    </button>
+                    <button onclick="copyResult()" class="w-full py-4 bg-white border-2 border-indigo-100 text-indigo-600 rounded-2xl font-black hover:bg-indigo-50 transition">複製文字</button>
+                    <button onclick="location.reload()" class="w-full py-2 text-slate-300 font-bold text-xs hover:text-red-400 transition uppercase tracking-widest">重設全部</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        const totalSteps = 4;
+        let data = { subject: '', eyes: '', height: '', body: '', hair: '' };
+
+        function setGender(el, val) {
+            data.subject = val;
+            document.getElementById('custom-gender').value = "";
+            const cards = document.querySelectorAll('#step-0 .option-card');
+            cards.forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            updatePreview();
+        }
+
+        function handleManualSubject(val) {
+            data.subject = val;
+            const cards = document.querySelectorAll('#step-0 .option-card');
+            cards.forEach(c => c.classList.remove('active'));
+            updatePreview();
+        }
+
+        function startApp() {
+            if (!data.subject) return alert("Please select or type a subject!");
+            document.getElementById('stepper-nav').classList.remove('hidden');
+            document.getElementById('nav-btns').classList.remove('hidden');
+            goToStep(1);
+        }
+
+        function goToStep(s) {
+            document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`step-${s}`).classList.add('active');
+            currentStep = s;
+            updateUI();
+        }
+
+        function nextStep() {
+            if (currentStep < totalSteps) goToStep(currentStep + 1);
+            else alert("Description complete!");
+        }
+
+        function prevStep() {
+            if (currentStep > 0) goToStep(currentStep - 1);
+        }
+
+        function selectCard(el) {
+            const key = el.dataset.key;
+            const val = el.dataset.val;
+            data[key] = val;
+            document.getElementById(`custom-${key}`).value = "";
+            const siblings = el.parentElement.querySelectorAll('.option-card');
+            siblings.forEach(s => s.classList.remove('active'));
+            el.classList.add('active');
+            updatePreview();
+        }
+
+        function syncCustom(key) {
+            data[key] = document.getElementById(`custom-${key}`).value;
+            const cards = document.querySelectorAll(`#step-${currentStep} .option-card`);
+            cards.forEach(c => c.classList.remove('active'));
+            updatePreview();
+        }
+
+        function updateUI() {
+            const fill = document.getElementById('progress-fill');
+            const percent = (currentStep / totalSteps) * 100;
+            fill.style.width = percent + '%';
+            document.getElementById('step-label').innerText = `STEP ${currentStep}`;
+            document.getElementById('step-percent').innerText = Math.round(percent) + '%';
+            document.getElementById('btn-next').innerText = currentStep === totalSteps ? '完成' : '下一步';
+        }
+
+        function updatePreview() {
+            const s = data.subject || "The person";
+            const hasVerb = "has";
+            const isVerb = "is";
+
+            let sentences = [];
+            if (data.eyes) sentences.push(`${s} ${hasVerb} ${data.eyes}.`);
+            if (data.hair) sentences.push(`${s} ${hasVerb} ${data.hair}.`);
+            if (data.height) sentences.push(`${s} ${isVerb} ${data.height}.`);
+            if (data.body) sentences.push(`${s} ${isVerb} ${data.body}.`);
+            
+            const final = sentences.join(' ');
+            document.getElementById('preview-box').innerText = final || "Waiting for input...";
+        }
+
+        function speakText() {
+            const text = document.getElementById('preview-box').innerText;
+            if (text.includes('Waiting')) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.85;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function copyResult() {
+            const text = document.getElementById('preview-box').innerText;
+            if (text.includes('Waiting')) return;
+            navigator.clipboard.writeText(text).then(() => alert("已複製到剪貼簿！"));
+        }
+    </script>
+</body>
+</html>
